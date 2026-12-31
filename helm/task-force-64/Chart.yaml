@@ -1,0 +1,6 @@
+apiVersion: v2
+name: task-force-64
+description: Task Force 64, a C64 strategy game in the browser (static files on nginx)
+type: application
+version: 0.1.0
+appVersion: "0.1.0"

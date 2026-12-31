@@ -1,0 +1,35 @@
+TASK FORCE 64 - LICENSES
+
+1. The game, the texts and the web emulator
+   Copyright (c) 2026 Oli Zimpasser
+   MIT License, full text: licenses/MIT.txt
+
+2. The letters on the web page (font.bin)
+   This is the unchanged file bin/chargen_openroms.rom of the MEGA65 Open ROMs.
+   Source: https://github.com/MEGA65/open-roms
+   Copyright Paul Gardner-Stephen, 2019.
+   Copyright Roman Standzikowski (FeralChild64), 2019-2021.
+
+   This file is free software: you can redistribute it and/or modify it under
+   the terms of the GNU Lesser General Public License as published by the Free
+   Software Foundation, either version 3 of the License, or (at your option)
+   any later version. It is distributed in the hope that it will be useful,
+   but WITHOUT ANY WARRANTY; without even the implied warranty of
+   MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
+   Full text: licenses/LGPL-3.0.txt, which adds to licenses/GPL-3.0.txt
+
+   The page loads font.bin as a separate file, so you can replace it with
+   your own version. The C64 disks do not contain it.
+
+3. Helper code in the C64 programs (en.prg, de.prg and the disks)
+   Built with cc65, they contain parts of its C library.
+   https://github.com/cc65/cc65
+   zlib license, full text: licenses/cc65-Zlib.txt
+
+4. The pictures
+   Made with the AI picture service Seedream (ByteDance) and then converted
+   for the C64. The MIT License covers them only as far as the author of the
+   game holds rights in them.
+
+Commodore and C64 are names of their owners. This is a fan project. It has no
+connection to them and contains no Commodore ROMs.
