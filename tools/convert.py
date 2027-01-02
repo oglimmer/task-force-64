@@ -29,7 +29,7 @@ def convert(name):
     a = lab(np.asarray(im, float))
     a[..., 0] += np.tile(BAYER, (20, 40))*16              # light dither
     d = ((a[:, :, None, :]-PL)**2 * [1, 2.4, 1.0]).sum(-1)  # 80,160,16
-    d[79, :, 1:] = 1e9                                    # last line black: hides the raster split
+    if name != 'title': d[79, :, 1:] = 1e9                # last line black: hides the raster split (the title goes on below)
     bmp = bytearray(); scr = bytearray(); col = bytearray(); out = np.zeros((80, 160), int)
     for r in range(10):
         for c in range(40):

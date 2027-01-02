@@ -1,4 +1,5 @@
 // The C64 start screen, typed LOAD and RUN: 5 seconds, only for the mood.
+// Then it waits for a key or a click: before that, browsers do not allow the title music.
 import { RGBA } from './c64.js';
 const LOAD = 'LOAD"TASK FORCE 64",8,1', END = 5000;
 const typed = (text, t, from, each) => text.slice(0, Math.max(0, Math.floor((t - from) / each)));
@@ -12,14 +13,14 @@ function rows(t) {                              // what stands on the screen aft
   return r;
 }
 
-// draw(pixels) shows one picture. Ends after 5 seconds, or when skip() is true.
-export function boot(font, fb, draw, skip) {
+// draw() shows one picture. Ends when skip() is true, or after 5 seconds when ready() is true.
+export function boot(font, fb, draw, skip, ready) {
   const blue = RGBA[6], light = RGBA[14];
   return new Promise(done => {
     let t0;
     requestAnimationFrame(function step(now) {
       const t = now - (t0 ??= now);
-      if (t >= END || skip()) return done();
+      if (skip() || t >= END && ready()) return done();
       const text = rows(t), waits = t < 2250 || t > 4200;   // no cursor while the disk works
       fb.fill(blue);
       const put = (code, x, y) => {

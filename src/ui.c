@@ -17,6 +17,9 @@ extern unsigned int rc_src, rc_dst, rc_len;
 void gfx_init(void);
 void gfx_copy(void);
 void gfx_ram(void);
+void gfx_low(void);
+extern u8 mus_ping;           /* music.s */
+void mus_init(void);
 
 static u8 tile[640], land[80];
 static u8 curpic, top;
@@ -63,9 +66,16 @@ void ui_init(void)
     cleartext(0);
 }
 
-void ui_pic(u8 n)
+static unsigned int loadpic(u8 n, unsigned int to)
 {
     static char name[4] = "p00";
+    name[1] = '0' + n / 10;
+    name[2] = '0' + n % 10;
+    return cbm_load(name, 8, (void *)to);
+}
+
+void ui_pic(u8 n)
+{
     VIC.spr_ena = 0;
     if (gfx_mode != 1 || n != curpic) {
         gfx_mode = 0;
@@ -74,9 +84,7 @@ void ui_pic(u8 n)
         if (n != curpic) {
             curpic = 0;
             cleartext(10);
-            name[1] = '0' + n / 10;
-            name[2] = '0' + n % 10;
-            if (cbm_load(name, 8, (void *)LOADED) != 4000) return;
+            if (loadpic(n, LOADED) != 4000) return;
         }
         gfx_copy();
         curpic = n;
@@ -281,79 +289,54 @@ void ui_sfx(u8 n)
 }
 
 /* ---------- title ---------- */
-/* Note table, PAL. 0 = rest. Index 1 = A2, one step per half tone. */
-static const unsigned int notes[] = {
-    0, 1873, 1984, 2102, 2227, 2360, 2500, 2649, 2806, 2973, 3150, 3337, 3535,
-    3746, 3968, 4204, 4454, 4719, 5000, 5297, 5612, 5946, 6299, 6674, 7071,
-    7491, 7937, 8409, 8909, 9438, 10000, 10594, 11224, 11892, 12599, 13348, 14142
-};
-/* a march in D minor */
-static const u8 lead[64] = {
-    18,0,18,18, 25,0,0,23, 21,0,20,21, 18,0,0,0,
-    16,0,16,16, 23,0,0,21, 20,0,18,20, 16,0,0,0,
-    14,0,18,0,  21,0,26,0, 25,0,23,21, 23,0,25,0,
-    21,0,20,18, 20,0,17,0, 18,0,18,18, 18,0,0,0
-};
-static const u8 bass[8][4] = {
-    {6,13,6,13}, {6,13,9,13}, {4,11,4,11}, {4,11,8,11},
-    {2,9,2,9}, {4,11,8,11}, {1,8,5,8}, {6,13,6,6}
-};
-static const u8 drum[8] = { 1, 0, 1, 1, 1, 0, 1, 0 };
-static const char logo[2][5][38] = {
-  { "XXX XXX XXX X X   XXX XXX XXX XXX XXX",
-    " X  X X X   X X   X   X X X X X   X",
-    " X  XXX XXX XX    XX  X X XX  X   XX",
-    " X  X X   X X X   X   X X X X X   X",
-    " X  X X XXX X X   X   XXX X X XXX XXX" },
-  { "XXXX X  X", "X    X  X", "XXXX XXXX", "X  X    X", "XXXX    X" }
-};
-static const u8 glow[16] = { 6, 6, 14, 14, 3, 3, 1, 1, 1, 3, 3, 14, 14, 6, 6, 6 };
-
-static void drawlogo(u8 l, u8 x, u8 y)
-{
-    static u8 r, c;
-    for (r = 0; r < 5; ++r)
-        for (c = 0; logo[l][r][c]; ++c)
-            if (logo[l][r][c] != ' ') SCREEN[rowofs[y + r] + x + c] = 160;
-}
+#define RINGS 5
+#define RINGMAX 32
+#define ringcell ((unsigned int (*)[RINGMAX])0xCA00)   /* free memory after the sprites */
 
 void ui_title(void)
 {
-    static u8 step, tick, i, n, phase;
+    static u8 ringlen[RINGS], ringcol[RINGS];
+    static unsigned int i;
+    static u8 r, c, n, ok, frame;
+    static unsigned int *p;
     static char k;
     ui_pic(PIC_TITLE);
-    drawlogo(0, 1, 11);
-    drawlogo(1, 15, 17);
-    ui_at(0, 23, 40, L("     you command the carrier group", "     du führst die Trägergruppe"), C_LGREY, 0);
+    curpic = 0;               /* the lower part writes over its colours */
+    ok = gfx_mode == 1 && loadpic(PIC_TITLE2, LOADED + 3200) == 4940;
+    ui_at(0, 23, 40, L("     You command the carrier group", "     Du führst die Trägergruppe"), C_LGREY, 0);
     ui_at(0, 24, 40, L("             ~N~ new mission", "            ~N~ neuer Einsatz"), C_WHITE, 0);
-    SID.v1.ad = 0x0A; SID.v1.sr = 0x00; SID.v1.pw = 0x0600;
-    SID.v2.ad = 0x09; SID.v2.sr = 0x00;
-    SID.v3.ad = 0x05; SID.v3.sr = 0x00;
-    SID.amp = 15;
-    step = tick = phase = 0;
+    if (ok) {
+        gfx_low();
+        memset(ringlen, 0, sizeof ringlen);
+        memset(ringcol, C_BLUE, sizeof ringcol);
+        for (i = 400; i < 920; ++i) {          /* colours 8-12 mark the sonar rings */
+            r = (COLOR[i] & 15) - 8;
+            if (r >= RINGS) continue;
+            if (ringlen[r] < RINGMAX) ringcell[r][ringlen[r]++] = i;
+            COLOR[i] = C_BLUE;
+        }
+        mus_init();
+        gfx_mode = 3;
+    }
     for (;;) {
         k = ui_poll();
         if (k == 'n' || k == ' ' || k == K_RETURN) break;
-        waitvsync();
-        if (tick == 0) {
-            n = lead[step & 63];
-            if (n) { SID.v1.freq = notes[n]; SID.v1.ctrl = 0x40; SID.v1.ctrl = 0x41; }
-            SID.v2.freq = notes[bass[(step >> 3) & 7][(step >> 1) & 3]];
-            SID.v2.ctrl = 0x10; SID.v2.ctrl = 0x11;
-            if (drum[step & 7]) {
-                SID.v3.freq = (step & 7) == 4 ? 14000 : 6000;
-                SID.v3.ctrl = 0x80; SID.v3.ctrl = 0x81;
-            }
-            ++step;
-        }
-        if (++tick == 9) tick = 0;
-        if (!(tick & 3)) {
-            ++phase;
-            for (i = 0; i < 11; ++i)
-                memset(COLOR + rowofs[11 + i], glow[(phase - i) & 15], 40);
+        if (!ok) continue;
+        while (PEEK(0xA2) == frame) ;          /* the raster is too busy for waitvsync */
+        frame = PEEK(0xA2);
+        for (r = 0; r < RINGS; ++r) {
+            n = mus_ping - r * 5;              /* frames since the sound was here */
+            c = mus_ping < r * 5 ? C_BLUE : n < 4 ? C_WHITE : n < 12 ? C_CYAN : n < 24 ? C_LBLUE : C_BLUE;
+            if (c == ringcol[r]) continue;
+            ringcol[r] = c;
+            p = ringcell[r];
+            for (n = ringlen[r]; n; --n) COLOR[*p++] = c;
         }
     }
+    gfx_mode = 0;             /* stops the music too */
+    ui_wait(2);
     sid_off();
+    memset(SCREEN, 32, 400);
     cleartext(10);
 }
 

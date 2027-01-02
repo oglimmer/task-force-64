@@ -60,7 +60,7 @@ os.makedirs(OUT, exist_ok=True)
 import shutil; shutil.copy(ROOT+'/build/taskforce64%s.d64' % ('-de' if DE else ''), OUT+'/test.d64')   # never touch the real results
 v = Vice('-autostart', OUT+'/test.d64')
 try:
-    v.until(L('new mission', 'neuer einsatz')); v.png('1-title')
+    v.until(L('new mission', 'neuer einsatz')); time.sleep(.5); v.png('1-title')
     v.feed(b'N'); v.until(L('hammer', 'hammer')); v.png('2-missions')
     v.feed(b'2'); v.until('1 i'); v.png('3-brief')
     v.feed(b'1'); v.until(L('leave port', 'auslaufen')); v.feed(b'D'); time.sleep(.3); v.png('4-equip')

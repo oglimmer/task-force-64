@@ -1,18 +1,21 @@
 # make          build both games (English and German)
 # make run      build and start the English game in VICE
 # make run-de   build and start the German game in VICE
+# make airpods / make airpods-de   the same, sound on the AirPods
 # make quiet / make quiet-de   the same, but without sound
 # make web-run  the web version, on http://localhost:8065
 # make test     robots play many games: rules, balance, and the real screens
-PICS = title m1 m2 m3 port launch strike raid sub boats hit win lose sos bridge base plane
+PICS = title m1 m2 m3 port launch strike raid sub boats hit win lose sos bridge base plane title2
 SRC = $(wildcard src/*)
 ART = $(PICS:%=art/c64/%.pic) $(wildcard art/c64/*.map)
 CL = cl65 -t c64 -Oirs -Cl -Wl -D,__HIMEM__=0xC000
 HOSTCC = cc -funsigned-char -Wall -g -O1 -fsanitize=address,undefined
 # picture disk access without the slow real drive
 FAST = -trapdevice8 +drive8truedrive
-# VICE can freeze when its sound goes to AirPods, so we name the device.
+# We name the sound device. AirPods need the big buffer: without it VICE freezes.
 SOUND ?= MacBook Pro Speakers
+AIRPODS ?= Oliver’s AirPods Max
+BUFFER = -soundbufsize 150 -soundfragsize 4
 # $(call pics,DIR) copies the pictures with their disk names p01, p02 ...
 pics = n=0; for p in $(PICS); do n=$$((n+1)); cp art/c64/$$p.pic $(1)/p$$(printf %02d $$n).pic; done; \
   for m in 1 2 3; do cp art/c64/m$$m.map $(1)/m$$m.pic; done
@@ -25,9 +28,9 @@ build/de/game.c: build/en/game.c
 	touch $@
 
 build/taskforce64.prg: build/en/game.c
-	$(CL) -o $@ -m build/en.map build/en/game.c build/en/ui.c build/en/gfx.s
+	$(CL) -o $@ -m build/en.map build/en/game.c build/en/ui.c build/en/gfx.s build/en/music.s
 build/taskforce64-de.prg: build/de/game.c
-	$(CL) -DDE -o $@ -m build/de.map build/de/game.c build/de/ui.c build/de/gfx.s
+	$(CL) -DDE -o $@ -m build/de.map build/de/game.c build/de/ui.c build/de/gfx.s build/de/music.s
 
 # the best results stay on the disk when it is built again
 %.d64: %.prg $(ART)
@@ -39,9 +42,11 @@ build/taskforce64-de.prg: build/de/game.c
 	for s in top; do test ! -s $*.files/tf64.$$s || c1541 $@ -write $*.files/tf64.$$s tf64.$$s >/dev/null; done
 
 run: build/taskforce64.d64
-	x64sc $(FAST) -sounddev coreaudio -soundarg "$(SOUND)" -autostart $<
+	x64sc $(FAST) -sounddev coreaudio $(BUFFER) -soundarg "$(SOUND)" -autostart $<
 run-de: build/taskforce64-de.d64
-	x64sc $(FAST) -sounddev coreaudio -soundarg "$(SOUND)" -autostart $<
+	x64sc $(FAST) -sounddev coreaudio $(BUFFER) -soundarg "$(SOUND)" -autostart $<
+airpods airpods-de:
+	$(MAKE) $(subst airpods,run,$@) SOUND="$(AIRPODS)"
 quiet: build/taskforce64.d64
 	x64sc $(FAST) -sounddev dummy -autostart $<
 quiet-de: build/taskforce64-de.d64
@@ -75,4 +80,4 @@ clean:
 	rm -rf build
 
 .SECONDARY:
-.PHONY: all run run-de quiet quiet-de test web web-run clean
+.PHONY: all run run-de airpods airpods-de quiet quiet-de test web web-run clean

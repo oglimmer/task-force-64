@@ -6,6 +6,7 @@ In English and German.
 
     make run    # build and play in VICE (English)
     make run-de # the German version
+    make airpods # English, sound on the AirPods (name: AIRPODS in the Makefile)
     make quiet  # the same, but without sound (if VICE freezes)
     make        # only build: build/taskforce64.d64
     make test   # robots play many games: rules, balance, real screens
@@ -35,12 +36,14 @@ Storms hide you, but no jet can start there. The night hides you too.
 - `src/world.h`  missions, units, prices, routes: all numbers for the balance
 - `src/game.c`   rules and screens. Texts stand in pairs: `L("English", "German")`
 - `src/ui.c`, `src/gfx.s`  screen, sprites, keyboard, sound, disk
+- `src/music.s`  plays the title music. The notes stand in `tools/gensong.py`
 - `art/c64/`     pictures (made with Seedream) and maps (made by `tools/genmap.py`)
 - `tools/bot.c`  a robot that plays the rules thousands of times and prints who wins
 - `tools/webtest.mjs`, `tools/vicetest.py`  play the real program
 
 New pictures: `python3 tools/genart.py NAME` (costs money, key in `.env`),
-then `uv run tools/convert.py NAME`. New maps: `uv run tools/genmap.py`. Then `make`.
+then `uv run tools/convert.py NAME`. New maps: `uv run tools/genmap.py`.
+Lower part of the title page: `uv run tools/gentitle.py`. Title music: `python3 tools/gensong.py`. Then `make`.
 
 ## In the browser
 

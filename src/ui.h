@@ -48,7 +48,8 @@ enum { SFX_BEEP, SFX_ALARM, SFX_JET, SFX_BOOM, SFX_SONAR, SFX_GOOD, SFX_BAD, SFX
 #define K_RETURN 0x0D
 
 enum { PIC_TITLE = 1, PIC_M1, PIC_M2, PIC_M3, PIC_PORT, PIC_LAUNCH, PIC_STRIKE, PIC_RAID,
-       PIC_SUB, PIC_BOATS, PIC_HIT, PIC_WIN, PIC_LOSE, PIC_SOS, PIC_BRIDGE, PIC_BASE, PIC_PLANE };
+       PIC_SUB, PIC_BOATS, PIC_HIT, PIC_WIN, PIC_LOSE, PIC_SOS, PIC_BRIDGE, PIC_BASE, PIC_PLANE,
+       PIC_TITLE2 };            /* the lower part of the title page */
 
 /* sprites and their shapes */
 enum { S_CURSOR, S_OWN, S_FL0, S_FL1, S_RAID, S_BOOM };
